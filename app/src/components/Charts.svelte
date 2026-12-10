@@ -4,10 +4,14 @@
   import type { EChartsType } from 'echarts/core';
   import type { Point } from '../lib/calc';
   import { toUnits } from '../lib/calc';
+  import { flowLabels, stackedLabels, formatFlow } from '../lib/flowLabels';
   import { theme } from '../lib/theme.svelte';
   import { tokens, axisCommon, tooltipCommon, splitLine, FONT, type Tokens } from '../lib/chartTheme';
 
   let { points }: { points: Point[] } = $props();
+
+  // Switches between the two label layouts.
+  let labelMode = $state<'merged' | 'stacked'>('stacked');
 
   let balanceEl: HTMLDivElement;
   let interestEl: HTMLDivElement;
@@ -27,10 +31,27 @@
     const step = 10 ** Math.floor(Math.log10(span)) / 2;
     const min = Math.max(0, Math.floor((lo - span * 0.05) / step) * step);
     const max = Math.ceil((hi + span * 0.05) / step) * step;
+    const flows = points.flatMap((p, index) => (p.netFlow !== 0n ? [{ index, amount: toUnits(p.netFlow) }] : []));
+    // The chart width less the margins and the y-axis labels.
+    const plotWidth = (balanceChart?.getWidth() ?? 0) - 70;
+    const spacing = plotWidth / Math.max(1, points.length - 1);
+    const labels = labelMode === 'stacked'
+      ? stackedLabels(flows, spacing)
+      : new Map([...flowLabels(flows, spacing)].map(([i, text]) => [i, { text, level: 0 }]));
+    const rows = Math.max(0, ...[...labels.values()].map((l) => l.level));
     return {
       animation: false,
-      grid: { left: 8, right: 12, top: 16, bottom: 8, containLabel: true },
-      tooltip: { ...tooltipCommon(t), valueFormatter: (v: number) => usdt(Number(v)) },
+      // Room above for the flow labels, and at the right for one on the last day.
+      grid: { left: 8, right: 24, top: 22 + rows * 13, bottom: 8, containLabel: true },
+      tooltip: {
+        ...tooltipCommon(t),
+        // A label may stand for several days, so each day's own amount is here.
+        formatter: (params: { dataIndex: number }[]) => {
+          const p = points[params[0].dataIndex];
+          const flow = p.netFlow !== 0n ? `<br>${formatFlow(toUnits(p.netFlow))} that day` : '';
+          return `${p.date}<br><b>${usdt(toUnits(p.balance))}</b>${flow}`;
+        },
+      },
       xAxis: { type: 'category', boundaryGap: false, data: points.map((p) => p.date), ...axisCommon(t) },
       yAxis: {
         type: 'value', min, max, ...axisCommon(t),
@@ -48,18 +69,17 @@
           label: {
             color: t.brass, fontFamily: FONT, fontSize: 11,
             formatter: (m: { name: string }) => m.name,
-            // ECharts rotates labels on vertical mark lines by default, which
-            // left them standing on end against the axis.
+            // Centred above the line. ECharts rotates labels on vertical mark
+            // lines by default, which left them standing on end.
             rotate: 0,
-            position: 'insideEndTop',
+            position: 'end',
             distance: 4,
           },
-          data: points
-            .filter((p) => p.netFlow !== 0n)
-            .map((p) => ({
-              xAxis: p.date,
-              name: `${p.netFlow > 0n ? '+' : '−'}${Math.abs(toUnits(p.netFlow)).toLocaleString('en-US', { maximumFractionDigits: 0 })}`,
-            })),
+          data: flows.map((f) => ({
+            xAxis: points[f.index].date,
+            name: labels.get(f.index)?.text ?? '',
+            label: { distance: 4 + (labels.get(f.index)?.level ?? 0) * 13 },
+          })),
         },
       }],
     };
@@ -102,6 +122,8 @@
     const ro = new ResizeObserver(() => {
       balanceChart?.resize();
       interestChart?.resize();
+      // Which labels fit depends on the width.
+      if (points.length) balanceChart?.setOption(balanceOption(tokens()), true);
     });
     ro.observe(balanceEl);
     ro.observe(interestEl);
@@ -130,7 +152,12 @@
   <div class="rounded-xl border border-hairline bg-surface px-4 pb-3 pt-4">
     <div class="mb-1 flex items-baseline justify-between">
       <h2 class="font-display text-base font-medium">Balance</h2>
-      <span class="text-xs text-faint">USDT supplied</span>
+      <span class="text-xs text-faint">
+        <button type="button" class="mr-2 underline" onclick={() => (labelMode = labelMode === 'stacked' ? 'merged' : 'stacked')}>
+          Labels: {labelMode === 'stacked' ? 'stacked' : 'merged'}
+        </button>
+        USDT supplied
+      </span>
     </div>
     <div bind:this={balanceEl} class="h-60 w-full sm:h-72"></div>
   </div>

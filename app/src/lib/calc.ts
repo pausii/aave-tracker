@@ -47,17 +47,20 @@ export interface Stats {
   totalInterest: number;
   todayInterest: number;
   todayPartial: boolean;
-  avgDaily7: number;
-  apy7: number;
+  /** Full days the average and the rate are taken over. */
+  windowDays: number;
+  avgDaily: number;
+  apy: number;
   change30: number | null;
   days: number;
   lastDate: string | null;
 }
 
-export function statsFor(points: Point[]): Stats {
+// windowDays limits the average and the rate to the latest N full days; 0 means all.
+export function statsFor(points: Point[], windowDays = 0): Stats {
   const empty: Stats = {
     balance: 0, totalInterest: 0, todayInterest: 0, todayPartial: false,
-    avgDaily7: 0, apy7: 0, change30: null, days: 0, lastDate: null,
+    windowDays: 0, avgDaily: 0, apy: 0, change30: null, days: 0, lastDate: null,
   };
   if (points.length === 0) return empty;
 
@@ -66,10 +69,10 @@ export function statsFor(points: Point[]): Stats {
 
   // The running day is incomplete, so it is left out of the average and the APY.
   const complete = points.filter((p) => !p.partial);
-  const window = complete.slice(-7);
-  const avgDaily7 = window.length ? toUnits(window.reduce((a, p) => a + p.interest, 0n)) / window.length : 0;
+  const window = windowDays === 0 ? complete : complete.slice(-windowDays);
+  const avgDaily = window.length ? toUnits(window.reduce((a, p) => a + p.interest, 0n)) / window.length : 0;
   const avgBalance = window.length ? window.reduce((a, p) => a + toUnits(p.balance), 0) / window.length : 0;
-  const apy7 = avgBalance > 0 ? (avgDaily7 / avgBalance) * 365 * 100 : 0;
+  const apy = avgBalance > 0 ? (avgDaily / avgBalance) * 365 * 100 : 0;
 
   const thirtyAgo = points.length > 30 ? points[points.length - 31] : null;
   const change30 = thirtyAgo ? toUnits(last.balance) - toUnits(thirtyAgo.balance) : null;
@@ -79,8 +82,9 @@ export function statsFor(points: Point[]): Stats {
     totalInterest: toUnits(totalInterest),
     todayInterest: toUnits(last.interest),
     todayPartial: last.partial,
-    avgDaily7,
-    apy7,
+    windowDays: window.length,
+    avgDaily,
+    apy,
     change30,
     days: complete.length,
     lastDate: last.date,

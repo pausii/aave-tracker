@@ -1,5 +1,5 @@
-// How many days of history the charts show. The stat cards keep their own fixed
-// windows (today, last 7 days) because those answer different questions.
+// How many days of history the charts, the average day and the rate it implies
+// cover. The other stat cards do not depend on it.
 export type Range = 7 | 30 | 90 | 0; // 0 means everything
 
 const KEY = 'aave-tracker:range';

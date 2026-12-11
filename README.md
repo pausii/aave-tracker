@@ -156,9 +156,9 @@ collapse in the rate.
 ### Time range
 
 A picker above the charts limits them to the last 7, 30 or 90 days, or all of
-history; the choice is remembered. The stat cards keep their own fixed windows,
-because "earned today" and "last 7 days" answer different questions than the
-charts do.
+history; the choice is remembered. The average day and the rate it implies
+follow the same window, counting full days only. "Earned today" and the balance
+do not depend on it.
 
 This matters more than it looks: a deposit stays in the history forever, so
 without a window the balance chart is permanently dominated by one step and the

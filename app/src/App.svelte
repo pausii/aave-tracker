@@ -26,7 +26,7 @@
 
   const wallets = $derived(portfolio?.wallets ?? []);
   const points = $derived(portfolio ? seriesFor(portfolio, selected) : []);
-  const stats = $derived(statsFor(points));
+  const stats = $derived(statsFor(points, range.days));
   const rates = $derived(range.clip(rateSeries(points)));
   const chartPoints = $derived(range.clip(points));
   const snapshotBalance = $derived(points.length ? points[points.length - 1].balance : 0n);

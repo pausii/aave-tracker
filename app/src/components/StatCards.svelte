@@ -86,13 +86,13 @@
     </div>
     <div class="px-5 py-4">
       <p class="text-sm text-muted">Average day</p>
-      <p class="readout mt-1 text-2xl">{fmt(stats.avgDaily7, 4)}</p>
-      <p class="mt-1 text-xs text-faint">Last {Math.min(7, stats.days)} full days</p>
+      <p class="readout mt-1 text-2xl">{fmt(stats.avgDaily, 4)}</p>
+      <p class="mt-1 text-xs text-faint">Last {stats.windowDays} full days</p>
     </div>
     <div class="px-5 py-4">
       <p class="text-sm text-muted">Rate that implies</p>
-      <p class="readout mt-1 text-2xl">{fmt(stats.apy7)}<span class="ml-0.5 font-sans text-base text-faint">%</span></p>
-      <p class="mt-1 text-xs text-faint">Annualised from the last {Math.min(7, stats.days)} full days</p>
+      <p class="readout mt-1 text-2xl">{fmt(stats.apy)}<span class="ml-0.5 font-sans text-base text-faint">%</span></p>
+      <p class="mt-1 text-xs text-faint">Annualised from the last {stats.windowDays} full days</p>
     </div>
   </div>
 </section>
